@@ -54,6 +54,8 @@ function bar(title, frac, extra) {
 }
 
 /* ---------- শুরু আর পাঠের তালিকা ---------- */
+// ইমেইল, নয়তো ১০ থেকে ১৫ অঙ্কের নম্বর। বাংলা অঙ্কেও চলে
+const isContact = t => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(t) || (/^[+\d০-৯\s()-]+$/.test(t) && /^.{10,15}$/.test(t.replace(/[^\d০-৯]/g, "")));
 function home() {
   const u = S.user, next = L.find(l => !passed(l.id)), total = L.reduce((n, l) => n + about(l), 0) + C.examMinutes + C.promptMinutes;
   const root = el(`<div class="homepage${u ? " in" : ""}"></div>`), done = L.filter(l => passed(l.id)).length, best = S.results.length;
@@ -72,16 +74,19 @@ function home() {
       <p>আটটা ছোট পাঠ, তারপর ফাইনাল টেস্ট। সব মিলিয়ে ${bn(Math.floor(total / 60))} ঘণ্টা ${total % 60 ? bn(Math.round(total % 60 / 5) * 5) + " মিনিটের" : "র"} মতো লাগবে। মাঝে থেমে পরে আবার শুরু করা যায়।</p></section>`));
   if (!u) {
     const f = el(`<form class="join" novalidate><h2>আগে পরিচয়টা দিন</h2>
-      <label>আপনার নাম<input name="name" autocomplete="name" maxlength="60" required></label>
-      <label>মোবাইল বা ইমেইল <small>না দিলেও চলবে</small><input name="contact" maxlength="80"></label>
-      <label>কোন ব্যাচ বা অফিস <small>না দিলেও চলবে</small><input name="group" maxlength="80"></label>
-      <p class="err" role="alert"></p>
+      ${[["name", "আপনার নাম", 60, 'autocomplete="name"'], ["contact", "মোবাইল বা ইমেইল", 80, ""], ["group", "কোন ব্যাচ বা অফিস", 80, 'autocomplete="organization"']]
+        .map(([k, t, n, x]) => `<div><label>${t}<input name="${k}" maxlength="${n}" ${x} required aria-describedby="e-${k}"></label><p class="err" id="e-${k}"></p></div>`).join("")}
       <button class="btn big">প্রথম পাঠ শুরু করি</button>
-      <p class="fine">টেস্ট শেষে আপনার নাম, উত্তর আর নম্বর শুধু যিনি টেস্ট নিচ্ছেন তাঁর কাছে যাবে।</p></form>`);
+      <p class="fine">টেস্ট শেষে আপনার পরিচয়, উত্তর আর নম্বর শুধু যিনি টেস্ট নিচ্ছেন তাঁর কাছে যাবে।</p></form>`);
     f.onsubmit = e => {
       e.preventDefault();
       const v = k => f.elements[k].value.trim();
-      if (!v("name")) { f.querySelector(".err").textContent = "নামটা লিখুন, তাহলে রেজাল্টে আপনাকে চেনা যাবে।"; f.elements.name.focus(); return; }
+      const bad = Object.entries({
+        name: !v("name") && "নামটা লিখুন।",
+        contact: !v("contact") ? "মোবাইল নম্বর বা ইমেইল লিখুন।" : !isContact(v("contact")) && "নম্বর বা ইমেইলটা ঠিক আছে তো? আরেকবার দেখুন।",
+        group: !v("group") && "ব্যাচ বা অফিসের নাম লিখুন।"
+      }).filter(([k, m]) => { f.querySelector("#e-" + k).textContent = m || ""; f.elements[k].setAttribute("aria-invalid", !!m); return m; });
+      if (bad.length) { f.elements[bad[0][0]].focus(); return; }
       S.user = { name: v("name"), contact: v("contact"), group: v("group"), started: Date.now() };
       save(); go("lesson/" + L[0].id);
     };
