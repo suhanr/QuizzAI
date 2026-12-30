@@ -42,7 +42,7 @@ test("সবচেয়ে লম্বা অপশনটাই ঠিক উ�
 });
 
 test("লেখায় em dash বা en dash নেই", () => {
-  for (const f of ["index.html", "README.md", "js/lessons.js", "js/questions.js", "js/plays.js", "js/screens.js", "js/app.js", "email/Code.gs"]) {
+  for (const f of ["index.html", "js/lessons.js", "js/questions.js", "js/plays.js", "js/screens.js", "js/app.js", "email/Code.gs"]) {
     assert.ok(!/[—–]/.test(fs.readFileSync(path.join(root, f), "utf8")), f);
   }
 });

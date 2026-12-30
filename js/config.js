@@ -1,7 +1,7 @@
 /* এই ফাইলে আপনার সেটিং। বদলালে কমা আর উদ্ধৃতি চিহ্ন ঠিক রাখবেন। */
 window.CONFIG = {
   // Google Apps Script-এর লিংক। বসালে প্রতিটা রেজাল্ট আপনার ইমেইলে যাবে।
-  // কীভাবে লিংক পাবেন: README.md দেখুন। ফাঁকা থাকলে শুধু WhatsApp/কপি বাটন কাজ করবে।
+  // ফাঁকা থাকলে শুধু WhatsApp/কপি বাটন কাজ করবে।
   submitUrl: "https://script.google.com/macros/s/AKfycbwhUq-z-A7EsZsU1EnDlKQowAgbCMljGhSodSH8MfWEx_CBw-neH0D1ntEt7aivYSNnLw/exec",
 
   examMinutes: 35,        // ফাইনাল টেস্টের সময় (মিনিট)

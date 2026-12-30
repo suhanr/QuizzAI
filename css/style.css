@@ -5,6 +5,7 @@
   ৩. হলুদ মানে মার্কারের দাগ: এইটুকু মনে রাখুন, বা এইটা আপনি বেছেছেন।
 */
 /* আবু সাঈদ ফন্টের হাইফেনটা ড্যাশের মতো লম্বা, তাই হাইফেন আসে Google Sans থেকে */
+/* হেডিং: Li Shohid Abu Sayed Unicode, নকশা Md Alinur Islam, lipighor.com। বাকি লেখা: Google Sans, SIL OFL (fonts/OFL.txt) */
 @font-face { font-family: Abu; src: url(../fonts/li-abu-sayed.ttf) format("truetype"); font-display: swap; unicode-range: U+0-2C, U+2E-10FFFF; }
 @font-face { font-family: GSans; src: url(../fonts/google-sans-bengali.woff2) format("woff2"); font-weight: 400 700; font-display: swap; unicode-range: U+951-952, U+964-965, U+980-9FE, U+200C-200D, U+20B9, U+25CC; }
 @font-face { font-family: GSans; src: url(../fonts/google-sans-latin.woff2) format("woff2"); font-weight: 400 700; font-display: swap; unicode-range: U+0-FF, U+2000-206F; }
