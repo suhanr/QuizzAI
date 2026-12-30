@@ -49,6 +49,6 @@ node --test tests/content.test.js
 - উত্তরগুলো পেজের কোডের ভেতরেই আছে। যে কোড পড়তে জানে, সে চাইলে বের করতে পারবে। চাকরির পরীক্ষার মতো কড়া কাজে সামনে বসিয়ে টেস্ট নিন।
 - পড়া কতদূর হলো, সেটা যার যার ফোনের ব্রাউজারেই জমা থাকে।
 
-ফন্ট: মূল লেখা Li Shohid Abu Sayed Unicode, নকশা Md Alinur Islam, [Lipighor](https://lipighor.com)। এর ফাইল `fonts/li-abu-sayed.ttf` আর `fonts/li-abu-sayed-italic.ttf` নামে থাকে। ফাইল না থাকলে পেজ Anek Bangla-তে চলে, SIL Open Font License (`fonts/OFL.txt`)।
+ফন্ট: হেডিং Li Shohid Abu Sayed Unicode, নকশা Md Alinur Islam, [Lipighor](https://lipighor.com)। বাকি সব লেখা Google Sans, SIL Open Font License (`fonts/OFL.txt`)।
 
-3D ছবি: মডেল `art/models.js`-এ, তৈরি ছবি `img/`-এ। মডেলের রং বা আকার বদলালে `art/render.js`-এর ওপরে লেখা কমান্ডটা চালাতে হয়। পেজের রং `css/style.css`-এর শুরুতে।
+পেজের রং `css/style.css`-এর শুরুতে।

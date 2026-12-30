@@ -53,16 +53,23 @@ function bar(title, frac, extra) {
   return b;
 }
 
-/* ---------- শুরু আর রাস্তার ম্যাপ ---------- */
+/* ---------- শুরু আর পাঠের তালিকা ---------- */
 function home() {
   const u = S.user, next = L.find(l => !passed(l.id)), total = L.reduce((n, l) => n + about(l), 0) + C.examMinutes + C.promptMinutes;
-  const root = el(`<div class="homepage${u ? " in" : ""}"></div>`);
-  root.append(u
-    ? el(`<section class="hi"><h1>${esc(u.name)}, চলেন</h1><p>${next ? "রিকশা যেখানে দাঁড়িয়ে, সেখান থেকে শুরু করুন।" : S.results.length ? "রেজাল্ট দেখতে পারেন, আবার টেস্টও দিতে পারেন।" : "আটটা পাঠ শেষ। এবার ফাইনাল টেস্ট।"}</p><div class="scene" aria-hidden="true">${ART.hero}</div></section>`)
-    : el(`<section class="hero"><div class="scene" aria-hidden="true">${ART.hero}<p class="bubble me">মামা, চলেন।</p><p class="bubble ai">যাইবেন কই?</p></div>
-        <div><h1>চলেন, AI শিখি</h1>
-        <p class="lead">ঠিকানা না দিলে রিকশা আন্দাজে চলে। AI-ও তেমন। এখানে শিখবেন AI আসলে কীভাবে উত্তর বানায়, আর তাকে কীভাবে কাজ বুঝিয়ে বলতে হয়।</p>
-        <p>আটটা ছোট পাঠ। পড়বেন, হাতে করে দেখবেন, সঙ্গে সঙ্গে কুইজ দেবেন। শেষে ফাইনাল টেস্ট। সব মিলিয়ে ${bn(Math.floor(total / 60))} ঘণ্টা ${total % 60 ? bn(Math.round(total % 60 / 5) * 5) + " মিনিটের" : "র"} মতো লাগবে, মাঝে থেমে পরে আবার শুরু করা যায়।</p></div></section>`));
+  const root = el(`<div class="homepage${u ? " in" : ""}"></div>`), done = L.filter(l => passed(l.id)).length, best = S.results.length;
+  if (u) {
+    // এক পাতায় একটাই বড় বাটন: এরপর কী করতে হবে
+    const hi = el(`<section class="hi"><h1>${esc(u.name)}, চলেন</h1><div class="road" aria-hidden="true" style="--at:${done / L.length}">${ART.rickshaw}</div>
+      <p class="lead">${done ? (next ? `${bn(L.length)}টার মধ্যে ${bn(done)}টা পাঠ শেষ।` : best ? "টেস্ট দেওয়া শেষ।" : "আটটা পাঠই শেষ। এবার ফাইনাল টেস্ট।") : "প্রথম পাঠ দিয়ে শুরু করুন।"}</p><div class="act"></div></section>`);
+    const add = (t, f, ghost) => { const b = el(`<button type="button" class="btn big ${ghost ? "ghost" : ""}">${esc(t)}</button>`); b.onclick = f; hi.querySelector(".act").append(b); };
+    if (next) add(`পাঠ ${bn(L.indexOf(next) + 1)} ${S.lessons[next.id]?.ms ? "যেখানে ছিলাম" : "শুরু করি"}`, () => go("lesson/" + next.id));
+    else if (best) { add("আমার রেজাল্ট দেখি", () => go("result")); add("আবার টেস্ট দিই", () => go("review"), true); }
+    else add("ফাইনাল টেস্টে যাই", () => go("review"));
+    root.append(hi);
+  } else root.append(el(`<section class="hero"><div class="scene" aria-hidden="true"><p class="bubble me">মামা, চলেন।</p><p class="bubble ai">যাইবেন কই?</p>${ART.rickshaw}</div>
+      <h1>চলেন, AI শিখি</h1>
+      <p class="lead">ঠিকানা না দিলে রিকশা আন্দাজে চলে। AI-ও তেমন। এখানে শিখবেন AI আসলে কীভাবে উত্তর বানায়, আর তাকে কীভাবে কাজ বুঝিয়ে বলতে হয়।</p>
+      <p>আটটা ছোট পাঠ, তারপর ফাইনাল টেস্ট। সব মিলিয়ে ${bn(Math.floor(total / 60))} ঘণ্টা ${total % 60 ? bn(Math.round(total % 60 / 5) * 5) + " মিনিটের" : "র"} মতো লাগবে। মাঝে থেমে পরে আবার শুরু করা যায়।</p></section>`));
   if (!u) {
     const f = el(`<form class="join" novalidate><h2>আগে পরিচয়টা দিন</h2>
       <label>আপনার নাম<input name="name" autocomplete="name" maxlength="60" required></label>
@@ -80,21 +87,17 @@ function home() {
     };
     root.append(f);
   }
-  const map = el(`<section class="map"><h2>${u ? "রাস্তার ম্যাপ" : "কোথায় কোথায় থামব"}</h2><ol></ol></section>`), ol = map.lastElementChild;
-  const stopRow = (pic, title, sub, state, act) => {
-    const li = el(`<li class="${state}"><span class="pin">${state === "now" ? ART.rickshaw : ART.obj(pic)}</span><div><h3>${esc(title)}</h3><p>${esc(sub)}</p></div></li>`);
-    if (act) { const b = el(`<button type="button" class="btn ${state === "now" ? "" : "ghost"}">${act[0]}</button>`); b.setAttribute("aria-label", `${act[0]}: ${title}`); b.onclick = act[1]; li.lastElementChild.append(b); }
+  const map = el(`<section class="map"><h2>${u ? "সব পাঠ" : "কী কী পড়বেন"}</h2><ol></ol></section>`), ol = map.lastElementChild;
+  const stopRow = (n, title, sub, state, act) => {
+    const li = el(`<li class="${state}"><span class="pin" aria-hidden="true">${state === "done" ? "✓" : n}</span><div><h3>${esc(title)}</h3><p>${esc(sub)}</p></div></li>`);
+    if (act) { const b = el(`<button type="button" class="link">আবার পড়ি</button>`); b.setAttribute("aria-label", `আবার পড়ি: ${title}`); b.onclick = act; li.append(b); }
     ol.append(li);
   };
   L.forEach((l, i) => {
-    const r = S.lessons[l.id], now = u && l === next, done = passed(l.id);
-    stopRow(l.id, `${bn(i + 1)}. ${l.title}`, done ? `কুইজে প্রথমবারেই ঠিক ${bn(r.first)}/${bn(r.total)}` : `${l.hook}। প্রায়\u00A0${bn(about(l))}\u00A0মিনিট`,
-      done ? "done" : now ? "now" : "later", done ? ["আবার পড়ি", () => go("lesson/" + l.id)] : now ? [r?.ms ? "যেখানে ছিলাম" : "শুরু করি", () => go("lesson/" + l.id)] : null);
+    const x = S.lessons[l.id], ok = passed(l.id);
+    stopRow(bn(i + 1), l.title, ok ? `কুইজে প্রথমবারেই ঠিক ${bn(x.first)}/${bn(x.total)}` : `${l.hook}। প্রায়\u00A0${bn(about(l))}\u00A0মিনিট`, ok ? "done" : u && l === next ? "now" : "later", ok ? () => go("lesson/" + l.id) : null);
   });
-  const best = S.results.length;
-  stopRow("exam", "ফাইনাল টেস্ট", `আগে সব পাঠের কথা এক পাতায়, তারপর ${bn(L.length * C.questionsPerLesson)}টা প্রশ্ন আর নিজে একটা প্রম্পট লেখা`,
-    best ? "done" : u && !next ? "now" : "later", u && !next ? [best ? "আবার টেস্ট দিই" : "টেস্টে যাই", () => go("review")] : null);
-  if (best) { const b = el(`<button type="button" class="btn">আমার রেজাল্ট দেখি</button>`); b.onclick = () => go("result"); root.firstElementChild.append(b); }
+  stopRow("★", "ফাইনাল টেস্ট", `${bn(L.length * C.questionsPerLesson)}টা প্রশ্ন, তারপর নিজের হাতে একটা প্রম্পট লেখা`, best ? "done" : u && !next ? "now" : "later");
   root.append(map);
   if (u) {
     const b = el(`<button type="button" class="link">এই ফোনে অন্য কেউ টেস্ট দেবে</button>`);
@@ -125,7 +128,7 @@ function lesson(l) {
     nav.append(fwd); fwd.onclick = () => { at++; paint(); };
 
     if (at === 0) { // পড়ার আগে আন্দাজ
-      sheet.append(el(`<div class="top">${ART.obj(l.id)}<h1 data-focus>পাঠ ${bn(n)}: ${esc(l.title)}</h1></div>`), el(`<p class="ask1">পড়ার আগে একটু আন্দাজ করুন। এতে নম্বর নেই।</p>`), el(`<h2>${rich(l.guess.q)}</h2>`));
+      sheet.append(el(`<h1 data-focus>${esc(l.title)}</h1>`), el(`<p class="ask1">পড়ার আগে একটু আন্দাজ করুন। এতে নম্বর নেই।</p>`), el(`<h2>${rich(l.guess.q)}</h2>`));
       fwd.disabled = true;
       const order = shuffle(l.guess.opts.map((_, i) => i)), rows = order.map(i => {
         const b = el(`<button type="button" class="row"><b>${rich(l.guess.opts[i])}</b></button>`);
@@ -154,7 +157,7 @@ function lesson(l) {
         const played = () => !fwd.dataset.wait || fwd.dataset.wait === "0";
         fwd.textContent = "এবার কুইজ দিই";
         fwd.onclick = () => { if (!played()) return; r.read = true; save(); go("quiz/" + l.id); };
-        const keep = el(`<aside class="keep"><h2>মনে রাখুন</h2><p>${rich(l.keep)}</p></aside>`); sheet.append(keep);
+        const keep = el(`<aside class="keep"><h2>মনে রাখুন</h2><p><mark>${rich(l.keep)}</mark></p></aside>`); sheet.append(keep);
         const w = el(`<p class="fine hint wait"></p>`);
         tick = () => {
           const left = need - r.ms; fwd.dataset.wait = left > 0 ? "1" : "0"; fwd.classList.toggle("locked", left > 0); fwd.setAttribute("aria-disabled", left > 0);
@@ -204,10 +207,10 @@ function quiz(l) {
     if (!r.total) { r.first = first; r.total = total; }
     delete r.at; save();
     const n = L.indexOf(l), nx = L[n + 1];
-    const sheet = el(`<article class="sheet end"><div class="top">${ART.obj(l.id)}<div><h1 data-focus>পাঠ ${bn(n + 1)} শেষ</h1>
-      <p class="big">${bn(total)}টার মধ্যে ${bn(first)}টা প্রথমবারেই ঠিক।</p></div></div>
-      <aside class="keep"><h2>সঙ্গে নিয়ে যান</h2><p>${rich(l.keep)}</p></aside><nav class="nav"></nav></article>`);
-    const m = el(`<button type="button" class="btn ghost">ম্যাপ দেখি</button>`), g = el(`<button type="button" class="btn">${nx ? "পরের পাঠ: " + esc(nx.title) : "ফাইনাল টেস্টে যাই"}</button>`);
+    const sheet = el(`<article class="sheet end"><h1 data-focus>পাঠ ${bn(n + 1)} শেষ</h1>
+      <p class="lead">${bn(total)}টার মধ্যে ${bn(first)}টা প্রথমবারেই ঠিক।</p>
+      <aside class="keep"><h2>সঙ্গে নিয়ে যান</h2><p><mark>${rich(l.keep)}</mark></p></aside>${nx ? `<p>এরপর: ${esc(nx.hook)}।</p>` : ""}<nav class="nav"></nav></article>`);
+    const m = el(`<button type="button" class="btn ghost">সব পাঠ দেখি</button>`), g = el(`<button type="button" class="btn">${nx ? "পরের পাঠ: " + esc(nx.title) : "ফাইনাল টেস্টে যাই"}</button>`);
     m.onclick = () => go(""); g.onclick = () => go(nx ? "lesson/" + nx.id : "review");
     sheet.lastElementChild.append(m, g);
     show(sheet, bar(l.title, 1));
@@ -219,7 +222,7 @@ function quiz(l) {
 function review() {
   const root = el(`<article class="sheet wide"><h1 data-focus>পুরো পড়া এক পাতায়</h1>
     <p>ফাইনালের আগে শেষবার পড়ে নিন। টেস্ট শুরু হলে এই পাতায় আর ফেরা যাবে না।</p>
-    <div class="sum">${L.map((l, i) => `<section>${ART.obj(l.id)}<h2>${bn(i + 1)}. ${esc(l.title)}</h2><p class="k">${rich(l.keep)}</p><ul>${l.points.map(p => `<li>${rich(p)}</li>`).join("")}</ul></section>`).join("")}</div>
+    <div class="sum">${L.map((l, i) => `<section><h2>${bn(i + 1)}. ${esc(l.title)}</h2><p class="k"><mark>${rich(l.keep)}</mark></p><ul>${l.points.map(p => `<li>${rich(p)}</li>`).join("")}</ul></section>`).join("")}</div>
     <aside class="keep rules"><h2>টেস্টের নিয়ম</h2><ul>
       <li>${bn(L.length * C.questionsPerLesson)}টা প্রশ্ন, সময় ${bn(C.examMinutes)} মিনিট। সময় শেষ হলে নিজে থেকেই জমা হবে।</li>
       <li>একবার উত্তর দিলে আর বদলানো যায় না। না পারলে "পরে করব" চাপুন।</li>
@@ -348,8 +351,8 @@ function result() {
   const R = S.results.at(-1), ok = R.pct >= C.passPercent, over = overSure(R), parts = perLesson(R), weak = parts.filter(x => x.ok < x.n).sort((a, b) => a.ok / a.n - b.ok / b.n);
   const T = PROMPT_TASKS[R.task], bad = R.rows.filter(r => !r.ok);
   const root = el(`<article class="sheet wide res">
-    <div class="top">${ART.obj(ok ? "exam" : "steps")}<div><h1 data-focus>${esc(S.user.name)}, ${ok ? "পাশ করেছেন" : "এবার পাশ হয়নি"}</h1>
-    <p class="score"><b>${bn(R.ok)}</b> / ${bn(R.total)}</p></div></div>
+    <h1 data-focus>${esc(S.user.name)}, ${ok ? "পাশ করেছেন" : "এবার পাশ হয়নি"}</h1>
+    <p class="score"><b>${bn(R.ok)}</b> / ${bn(R.total)}</p>
     <p>${ok ? "" : `পাশ করতে ${bn(Math.ceil(R.total * C.passPercent / 100))}টা ঠিক লাগত। নিচের পাঠগুলো আরেকবার পড়ে আবার দিন। `}সময় লেগেছে ${mins(R.examMs)}।</p>
     <div class="sent" role="status"></div>
     <h2>কোন পাঠে কত</h2><ul class="marks">${parts.map(x => `<li><span>${esc(x.l.title)}</span><i aria-hidden="true">${Array.from({ length: x.n }, (_, k) => `<u class="${k < x.ok ? "y" : ""}"></u>`).join("")}</i><b>${bn(x.ok)}/${bn(x.n)}</b></li>`).join("")}</ul>
@@ -366,7 +369,7 @@ function result() {
     c.firstElementChild.onchange = e => { R.checks = e.target.checked ? [...R.checks, i] : R.checks.filter(k => k !== i); save(); };
     root.querySelector(".checks").append(c);
   });
-  const m = el(`<button type="button" class="btn ghost">ম্যাপে ফিরি</button>`), g = el(`<button type="button" class="btn">আবার টেস্ট দিই</button>`);
+  const m = el(`<button type="button" class="btn ghost">সব পাঠে ফিরি</button>`), g = el(`<button type="button" class="btn">আবার টেস্ট দিই</button>`);
   m.onclick = () => go(""); g.onclick = () => go("review"); root.querySelector(".nav").append(m, g);
   show(root); paintSent();
 }
