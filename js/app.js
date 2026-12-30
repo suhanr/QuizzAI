@@ -70,7 +70,8 @@ function home() {
     root.append(hi);
   } else root.append(el(`<section class="hero"><div class="scene" aria-hidden="true"><p class="bubble me">মামা, চলেন।</p><p class="bubble ai">যাইবেন কই?</p>${ART.rickshaw}</div>
       <h1>চলেন, AI শিখি</h1>
-      <p class="lead">ঠিকানা না দিলে রিকশা আন্দাজে চলে। AI-ও তেমন। এখানে শিখবেন AI আসলে কীভাবে উত্তর বানায়, আর তাকে কীভাবে কাজ বুঝিয়ে বলতে হয়।</p>
+      <p class="lead">রিকশায় উঠে শুধু "চলেন" বললে মামা জিজ্ঞেস করেন, "যাইবেন কই?" AI অনেক সময় জিজ্ঞেসও করে না, আন্দাজে একটা উত্তর দিয়ে দেয়।</p>
+      <p>এখানে শিখবেন AI আসলে কীভাবে উত্তর বানায়, আর তাকে কীভাবে কাজ বুঝিয়ে বলতে হয়।</p>
       <p>আটটা ছোট পাঠ, তারপর ফাইনাল টেস্ট। সব মিলিয়ে ${bn(Math.floor(total / 60))} ঘণ্টা ${total % 60 ? bn(Math.round(total % 60 / 5) * 5) + " মিনিটের" : "র"} মতো লাগবে। মাঝে থেমে পরে আবার শুরু করা যায়।</p></section>`));
   if (!u) {
     const f = el(`<form class="join" novalidate><h2>আগে পরিচয়টা দিন</h2>
