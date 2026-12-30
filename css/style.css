@@ -186,6 +186,9 @@ input[type=range] { flex: 1; min-width: 0; height: 2.75rem; accent-color: var(--
 summary { cursor: pointer; font-weight: 600; padding: .5rem 0; color: var(--blue-d); } details .bubble { margin: .5rem 0; } .bad:not(.say) { padding-left: 1.6rem; list-style: bengali; } ol.bad li { margin: 1rem 0; } ol.bad li b { font-weight: 600; }
 .checks { display: grid; gap: .7rem; } .checks label { display: flex; gap: .8rem; font-weight: 400; align-items: flex-start; } .checks input { width: 1.4rem; height: 1.4rem; accent-color: var(--blue); flex: none; margin-top: .35rem; }
 
+/* ক্রেডিট। টেস্ট চলার সময় লুকানো, যাতে ভুলে চাপ পড়ে কেউ পাতা ছেড়ে না যায় */
+.credit { max-width: 68rem; margin: 0 auto; padding: 0 1.25rem 2rem; font-size: 1.0625rem; color: var(--soft); } .credit p { border-top: 1.5px solid var(--line); padding-top: 1rem; } .credit a { color: var(--blue-d); text-underline-offset: .3em; text-decoration-thickness: 1px; padding: .6rem 0; } body:has(.bar.test) .credit { display: none; }
+
 #toast { position: fixed; left: 50%; bottom: 1.25rem; transform: translate(-50%, 200%); background: var(--ink); color: #fff; padding: .7rem 1.3rem; border-radius: .6rem; width: max-content; max-width: calc(100vw - 2rem); transition: transform .25s; z-index: 9; visibility: hidden; } #toast.on { transform: translate(-50%, 0); visibility: visible; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
 @media print { body { display: none; } }
