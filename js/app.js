@@ -1,6 +1,6 @@
 (() => {
 const { esc, rich, bn, clock, shuffle, el, toast } = window.UI;
-const C = window.CONFIG, L = window.LESSONS, Q = window.QUESTIONS, KEY = "cholen-ai-1";
+const C = window.CONFIG, L = window.LESSONS, V = window.LEVELS, Q = window.QUESTIONS, KEY = "cholen-ai-1";
 const app = document.getElementById("app"), top = document.getElementById("top");
 const byId = id => L.find(l => l.id === id);
 
@@ -16,7 +16,7 @@ const allDone = () => L.every(l => passed(l.id));
 /* ---------- পড়ার সময় ---------- */
 const words = l => JSON.stringify(l.cards.map(c => [c.h, c.p, c.list, c.before, c.after, c.tail])).split(/\s+/).length;
 const minRead = n => Math.round(n / C.fastestReading * 60000);
-const about = l => Math.max(5, Math.round(words(l) / 130) + 4);
+const about = l => Math.round(words(l) / 130 + l.cards.length + 3); // পড়া, হাতে করা আর কুইজ মিলিয়ে
 const mins = ms => ms < 60000 ? "১ মিনিটের কম" : bn(Math.round(ms / 60000)) + " মিনিট";
 
 /* ---------- পাতা বদল ---------- */
@@ -32,13 +32,14 @@ function show(node, bar) {
 function render() {
   stop.forEach(f => f()); stop = [];
   const [page, id] = location.hash.replace(/^#\//, "").split("/");
+  if (page === "sources" && !S.exam && !S.write) return sources();
   if (!S.user) return home();
   if (S.exam) return exam();
   if (S.write) return write();
   if (page === "result" && S.results.length) return result();
   if (page === "review" && allDone()) return review();
   const i = L.findIndex(l => l.id === id);
-  if (i >= 0 && (i === 0 || passed(L[i - 1].id))) {
+  if (i >= 0 && (i === 0 || passed(L[i - 1].id) || passed(id))) {
     if (page === "lesson") return lesson(L[i]);
     if (page === "quiz" && rec(id).read) return quiz(L[i]);
   }
@@ -62,7 +63,7 @@ function home() {
   if (u) {
     // এক পাতায় একটাই বড় বাটন: এরপর কী করতে হবে
     const hi = el(`<section class="hi"><h1>${esc(u.name)}, চলেন</h1><div class="road" aria-hidden="true" style="--at:${done / L.length}">${ART.rickshaw}</div>
-      <p class="lead">${done ? (next ? `${bn(L.length)}টার মধ্যে ${bn(done)}টা পাঠ শেষ।` : best ? "টেস্ট দেওয়া শেষ।" : "আটটা পাঠই শেষ। এবার ফাইনাল টেস্ট।") : "প্রথম পাঠ দিয়ে শুরু করুন।"}</p><div class="act"></div></section>`);
+      <p class="lead">${done ? (next ? `${bn(L.length)}টার মধ্যে ${bn(done)}টা পাঠ শেষ।` : best ? "টেস্ট দেওয়া শেষ।" : "সব পাঠ শেষ। এবার ফাইনাল টেস্ট।") : "প্রথম পাঠ দিয়ে শুরু করুন।"}</p><div class="act"></div></section>`);
     const add = (t, f, ghost) => { const b = el(`<button type="button" class="btn big ${ghost ? "ghost" : ""}">${esc(t)}</button>`); b.onclick = f; hi.querySelector(".act").append(b); };
     if (next) add(`পাঠ ${bn(L.indexOf(next) + 1)} ${S.lessons[next.id]?.ms ? "যেখানে ছিলাম" : "শুরু করি"}`, () => go("lesson/" + next.id));
     else if (best) { add("আমার রেজাল্ট দেখি", () => go("result")); add("আবার টেস্ট দিই", () => go("review"), true); }
@@ -71,8 +72,8 @@ function home() {
   } else root.append(el(`<section class="hero"><div class="scene" aria-hidden="true"><p class="bubble me">মামা, চলেন।</p><p class="bubble ai">যাইবেন কই?</p>${ART.rickshaw}</div>
       <h1>চলেন, AI শিখি</h1>
       <p class="lead">রিকশায় উঠে শুধু "চলেন" বললে মামা জিজ্ঞেস করেন, "যাইবেন কই?" AI অনেক সময় জিজ্ঞেসও করে না, আন্দাজে একটা উত্তর দিয়ে দেয়।</p>
-      <p>এখানে শিখবেন AI আসলে কীভাবে উত্তর বানায়, আর তাকে কীভাবে কাজ বুঝিয়ে বলতে হয়।</p>
-      <p>আটটা ছোট পাঠ, তারপর ফাইনাল টেস্ট। সব মিলিয়ে ${bn(Math.floor(total / 60))} ঘণ্টা ${total % 60 ? bn(Math.round(total % 60 / 5) * 5) + " মিনিটের" : "র"} মতো লাগবে। মাঝে থেমে পরে আবার শুরু করা যায়।</p></section>`));
+      <p>এখানে একদম শুরু থেকে শিখবেন AI কীভাবে উত্তর বানায়, তাকে কীভাবে কাজ বুঝিয়ে বলতে হয়, আর Claude ও ChatGPT কীভাবে সাজালে সেটা আপনার নিজের সহকারী হয়ে যায়।</p>
+      <p>${bn(V.length)}টা ধাপে ${bn(L.length)}টা ছোট পাঠ, তারপর ফাইনাল টেস্ট। সব মিলিয়ে ${bn(Math.round(total / 60))} ঘণ্টার মতো লাগবে। রোজ একটা-দুইটা করে পড়ুন, যেখানে থামবেন সেখান থেকেই আবার শুরু হবে।</p></section>`));
   if (!u) {
     const f = el(`<form class="join" novalidate><h2>আগে পরিচয়টা দিন</h2>
       ${[["name", "আপনার নাম", 60, 'autocomplete="name"'], ["contact", "মোবাইল বা ইমেইল", 80, ""], ["group", "কোন ব্যাচ বা অফিস", 80, 'autocomplete="organization"']]
@@ -93,17 +94,23 @@ function home() {
     };
     root.append(f);
   }
-  const map = el(`<section class="map"><h2>${u ? "সব পাঠ" : "কী কী পড়বেন"}</h2><ol></ol></section>`), ol = map.lastElementChild;
+  const map = el(`<section class="map"><h2>${u ? "সব পাঠ" : "কী কী পড়বেন"}</h2></section>`);
+  const level = (t, d) => { const s = el(`<section class="lvl"><div><h3>${esc(t)}</h3><p>${esc(d)}</p></div><ol></ol></section>`); map.append(s); return s.lastElementChild; };
+  let ol;
   const stopRow = (n, title, sub, state, act) => {
-    const li = el(`<li class="${state}"><span class="pin" aria-hidden="true">${state === "done" ? "✓" : n}</span><div><h3>${esc(title)}</h3><p>${esc(sub)}</p></div></li>`);
+    const li = el(`<li class="${state}"><span class="pin" aria-hidden="true">${state === "done" ? "✓" : n}</span><div><h4>${esc(title)}</h4><p>${esc(sub)}</p></div></li>`);
     if (act) { const b = el(`<button type="button" class="link">আবার পড়ি</button>`); b.setAttribute("aria-label", `আবার পড়ি: ${title}`); b.onclick = act; li.append(b); }
     ol.append(li);
   };
   L.forEach((l, i) => {
     const x = S.lessons[l.id], ok = passed(l.id);
+    if (l.level !== L[i - 1]?.level) ol = level(`ধাপ ${bn(l.level + 1)}: ${V[l.level].t}`, V[l.level].d);
     stopRow(bn(i + 1), l.title, ok ? `কুইজে প্রথমবারেই ঠিক ${bn(x.first)}/${bn(x.total)}` : `${l.hook}। প্রায়\u00A0${bn(about(l))}\u00A0মিনিট`, ok ? "done" : u && l === next ? "now" : "later", ok ? () => go("lesson/" + l.id) : null);
   });
+  ol = level("শেষে", "সব মিলিয়ে কতটা শিখলেন");
   stopRow("★", "ফাইনাল টেস্ট", `${bn(L.length * C.questionsPerLesson)}টা প্রশ্ন, তারপর নিজের হাতে একটা প্রম্পট লেখা`, best ? "done" : u && !next ? "now" : "later");
+  const from = el(`<p class="from">লেখাগুলো ${bn(new Set(Object.values(SOURCES).map(s => s[1])).size)}টা গবেষণা আর অফিশিয়াল গাইড দেখে বানানো। </p>`), fb = el(`<button type="button" class="link">উৎসগুলো দেখি</button>`);
+  fb.onclick = () => go("sources"); from.append(fb); map.append(from);
   root.append(map);
   if (u) {
     const b = el(`<button type="button" class="link">এই ডিভাইসে অন্য কেউ টেস্ট দেবে</button>`);
@@ -111,6 +118,16 @@ function home() {
     root.append(b);
   }
   show(root);
+}
+
+/* ---------- উৎস ---------- */
+const srcList = keys => `<ul class="src">${keys.map(k => `<li><a href="${SOURCES[k][1]}" target="_blank" rel="noopener">${esc(SOURCES[k][0])}</a></li>`).join("")}</ul>`;
+function sources() {
+  const root = el(`<article class="sheet"><h1 data-focus>লেখাগুলো কোথা থেকে</h1>
+    <p>নিয়ম, মেনু আর গবেষণার কথাগুলো নেওয়া হয়েছে কোম্পানির নিজের গাইড, হেল্প পাতা আর গবেষণা থেকে। সব লিংক শেষবার দেখা হয়েছে ডিসেম্বর ২০২৬-এ। বেশির ভাগই ইংরেজিতে।</p>
+    <p>গল্প আর উদাহরণগুলো বোঝানোর জন্য বানানো।</p>
+    ${L.map((l, i) => `<section><h2>${bn(i + 1)}. ${esc(l.title)}</h2>${srcList(l.src)}</section>`).join("")}</article>`);
+  show(root, bar("উৎস", 0));
 }
 
 /* ---------- পাঠ ---------- */
@@ -150,13 +167,18 @@ function lesson(l) {
       sheet.append(el(`<h1 data-focus>${rich(c.h)}</h1>`));
       (c.p || []).forEach(p => sheet.append(el(`<p>${rich(p)}</p>`)));
       if (c.list) sheet.append(el(`<div class="lst"><h2>${rich(c.listTitle)}</h2><ul>${c.list.map(x => `<li>${rich(x)}</li>`).join("")}</ul></div>`));
-      if (c.after) sheet.append(el(`<div class="pair">${pair(c)}</div>`));
-      (c.tail || []).forEach(p => sheet.append(el(`<p>${rich(p)}</p>`)));
+      // আগে নিজে ভাবা, তারপর ভালো প্রম্পটটা দেখা
+      const think = !again && c.play?.type === "tap", ans = el(`<div class="ans"></div>`);
+      if (think && c.before) sheet.append(el(`<div class="pair">${pair({ before: c.before })}</div>`));
+      if (c.after) ans.append(el(`<div class="pair">${pair(think ? { ...c, before: "" } : c)}</div>`));
+      (c.tail || []).forEach(p => ans.append(el(`<p>${rich(p)}</p>`)));
+      if (!think && ans.childElementCount) sheet.append(ans);
       if (c.chacha) sheet.append(el(`<figure class="uncle">${ART.chacha}<p class="bubble ai">${rich(c.chacha)}</p></figure>`));
       if (c.play) {
-        const hint = el(`<p class="fine hint">খেলাটা শেষ করলে পরের পাতা খুলবে</p>`);
+        const hint = el(`<p class="fine hint">ওপরের কাজটা শেষ করলে পরের পাতা খুলবে</p>`);
         fwd.disabled = true;
-        sheet.append(PLAYS[c.play.type](c.play, () => { fwd.disabled = false; hint.remove(); }));
+        const box = PLAYS[c.play.type](c.play, () => { fwd.disabled = false; hint.remove(); if (think && ans.childElementCount) box.after(ans); });
+        sheet.append(box);
         if (!again) nav.append(hint); else { fwd.disabled = false; }
       }
       if (at === l.cards.length) {
@@ -215,10 +237,10 @@ function quiz(l) {
     const n = L.indexOf(l), nx = L[n + 1];
     const sheet = el(`<article class="sheet end"><h1 data-focus>পাঠ ${bn(n + 1)} শেষ</h1>
       <p class="lead">${bn(total)}টার মধ্যে ${bn(first)}টা প্রথমবারেই ঠিক।</p>
-      <aside class="keep"><h2>সঙ্গে নিয়ে যান</h2><p><mark>${rich(l.keep)}</mark></p></aside>${nx ? `<p>এরপর: ${esc(nx.hook)}।</p>` : ""}<nav class="nav"></nav></article>`);
+      <aside class="keep"><h2>সঙ্গে নিয়ে যান</h2><p><mark>${rich(l.keep)}</mark></p></aside>${nx ? `<p>${nx.level !== l.level ? `<b>ধাপ ${bn(l.level + 1)} শেষ।</b> এবার ধাপ ${bn(nx.level + 1)}: ${esc(V[nx.level].t)}। ` : ""}এরপর: ${esc(nx.hook)}।</p>` : ""}<nav class="nav"></nav><details><summary>এই পাঠের কথা কোথা থেকে</summary>${srcList(l.src)}</details></article>`);
     const m = el(`<button type="button" class="btn ghost">সব পাঠ দেখি</button>`), g = el(`<button type="button" class="btn">${nx ? "পরের পাঠ: " + esc(nx.title) : "ফাইনাল টেস্টে যাই"}</button>`);
     m.onclick = () => go(""); g.onclick = () => go(nx ? "lesson/" + nx.id : "review");
-    sheet.lastElementChild.append(m, g);
+    sheet.querySelector(".nav").append(m, g);
     show(sheet, bar(l.title, 1));
   };
   step();
@@ -310,7 +332,7 @@ function write() {
 
 /* ---------- রেজাল্ট পাঠানো ---------- */
 const q4 = r => Q[r.l].exam[r.i];
-const perLesson = R => L.map(l => { const x = R.rows.filter(r => r.l === l.id); return { l, ok: x.filter(r => r.ok).length, n: x.length }; });
+const perLesson = R => L.map(l => { const x = R.rows.filter(r => r.l === l.id); return { l, ok: x.filter(r => r.ok).length, n: x.length }; }).filter(x => x.n); // পুরোনো রেজাল্টে নতুন পাঠ নেই
 const overSure = R => R.rows.filter(r => r.sure && !r.ok).length;
 function payload(R) {
   return {
@@ -370,7 +392,7 @@ function result() {
     <details><summary>একটা নমুনা প্রম্পট দেখি</summary><p class="bubble me prompt">${rich(T.model)}</p><p class="fine">আপনারটা অন্য রকম হলেও সমস্যা নেই। দরকারি তথ্যগুলো আছে কি না, সেটাই দেখার।</p></details>
     <nav class="nav"></nav></article>`);
   weak.slice(0, 3).forEach(x => { const b = el(`<button type="button" class="btn ghost">আবার পড়ি: ${esc(x.l.title)}</button>`); b.onclick = () => go("lesson/" + x.l.id); root.querySelector(".again").append(b); });
-  PROMPT_CHECKS.forEach((t, i) => {
+  (T.checks || PROMPT_CHECKS).forEach((t, i) => {
     const c = el(`<label><input type="checkbox"${R.checks.includes(i) ? " checked" : ""}><span>${rich(t)}</span></label>`);
     c.firstElementChild.onchange = e => { R.checks = e.target.checked ? [...R.checks, i] : R.checks.filter(k => k !== i); save(); };
     root.querySelector(".checks").append(c);

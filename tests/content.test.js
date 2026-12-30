@@ -6,8 +6,8 @@ const fs = require("node:fs");
 const path = require("node:path");
 const root = path.join(__dirname, "..");
 global.window = {};
-for (const f of ["config", "lessons", "questions"]) require(path.join(root, "js", f + ".js"));
-const { CONFIG, LESSONS, QUESTIONS, PROMPT_TASKS } = window;
+for (const f of ["config", "lessons", "questions", "screens"]) require(path.join(root, "js", f + ".js"));
+const { CONFIG, LEVELS, LESSONS, SOURCES, SCREENS, QUESTIONS, PROMPT_TASKS } = window;
 const all = LESSONS.flatMap(l => ["practice", "exam"].flatMap(k => QUESTIONS[l.id][k].map(q => ({ ...q, at: `${l.id}/${k}: ${q.q}` }))));
 
 test("প্রতিটা পাঠে কুইজ আর যথেষ্ট ফাইনাল প্রশ্ন আছে", () => {
@@ -42,7 +42,34 @@ test("সবচেয়ে লম্বা অপশনটাই ঠিক উ�
 });
 
 test("লেখায় em dash বা en dash নেই", () => {
-  for (const f of ["index.html", "README.md", "js/lessons.js", "js/questions.js", "js/app.js", "email/Code.gs"]) {
+  for (const f of ["index.html", "README.md", "js/lessons.js", "js/questions.js", "js/plays.js", "js/screens.js", "js/app.js", "email/Code.gs"]) {
     assert.ok(!/[—–]/.test(fs.readFileSync(path.join(root, f), "utf8")), f);
+  }
+});
+
+test("প্রতিটা পাতায় কিছু করার আছে, ধাপ আর উৎস ঠিক আছে", () => {
+  assert.deepEqual(LESSONS.map(l => l.level), LESSONS.map(l => l.level).sort());
+  for (const l of LESSONS) {
+    assert.ok(LEVELS[l.level] && l.src.length, l.id);
+    for (const k of l.src) assert.ok(SOURCES[k]?.[1].startsWith("https://"), l.id + ": " + k);
+    for (const c of l.cards) {
+      assert.ok(c.play, l.id + ": " + c.h);
+      if (c.play.type === "tap") assert.equal(c.play.opts.filter(o => o[1]).length, 1, c.h);
+      if (c.play.type === "build") for (const s of c.play.slots) assert.ok(s.opts.some(o => !o[2]), c.h);
+    }
+  }
+});
+
+test("আঁকা স্ক্রিনে প্রতিটা ধাপের বোতাম সত্যিই আছে", () => {
+  for (const l of LESSONS) for (const { h, play } of l.cards) {
+    if (play.type !== "screen") continue;
+    let st = { ...play.start };
+    play.steps.forEach((s, i) => {
+      if (s.btn) { st = { ...st, ...s.set }; return; }
+      const n = SCREENS[st.view](st).split(`data-hit="${s.hit}"`).length - 1;
+      assert.equal(n, 1, `${l.id}, ${h}, ধাপ ${i + 1}: ${s.hit}`);
+      st = { ...st, ...s.set };
+    });
+    assert.ok(SCREENS[st.view](st));
   }
 });

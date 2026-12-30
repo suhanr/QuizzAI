@@ -196,6 +196,80 @@ const PLAYS = window.PLAYS = {
     return root;
   },
 
+  // এক চাপের প্রশ্ন। ভুল বাছলে কারণ দেখায়, ঠিকটা না পাওয়া পর্যন্ত খোলা থাকে। opts = [লেখা, ঠিক কি না, কেন]
+  tap(d, done) {
+    const root = el(`<div class="play tap"><p class="tq">${rich(d.q)}</p></div>`), out = el(`<div role="status"></div>`);
+    shuffle(d.opts).forEach(([t, ok, why]) => {
+      const b = el(`<button type="button" class="row"><b>${rich(t)}</b></button>`);
+      b.onclick = () => {
+        b.classList.add(ok ? "right" : "wrong"); b.disabled = true; out.replaceChildren(say(why));
+        if (ok) { root.querySelectorAll(".row").forEach(x => x.disabled = true); done(); }
+      };
+      root.append(b);
+    });
+    root.append(out);
+    return root;
+  },
+
+  // Claude আর ChatGPT-র আঁকা স্ক্রিনে সত্যিকারের পথ ধরে চাপা (screens.js)
+  screen(d, done) {
+    let st = { ...d.start }, i = 0, miss = 0;
+    const app = () => st.view[0] === "c" ? "Claude" : "ChatGPT";
+    const root = el(`<div class="play shot"><div class="do" tabindex="-1"></div><div class="stage"></div><div role="status"></div>
+      <button type="button" class="link">কোথায় চাপব, দেখিয়ে দিন</button>
+      <p class="fine">আসল অ্যাপের মতো করে আঁকা, স্ক্রিনশট না। ${rich(d.date || "ডিসেম্বর ২০২৬")}-এর <a href="${d.link}" target="_blank" rel="noopener">অফিশিয়াল হেল্প পাতা</a> দেখে বানানো। আপনার ফোনে বা প্ল্যানে মেনু একটু আলাদা হতে পারে।</p></div>`);
+    const [ask, stage, out, help] = root.children;
+    const point = () => { const b = stage.querySelector(`[data-hit="${d.steps[i].hit}"]`); b.classList.add("here"); b.scrollIntoView({ block: "nearest" }); };
+    const paint = () => {
+      stage.innerHTML = window.SCREENS[st.view](st);
+      const s = d.steps[i];
+      ask.innerHTML = s ? `<b>${app()}, ${bn(i + 1)}/${bn(d.steps.length)}</b><p>${rich(s.ask)}</p>` : `<b>${app()}</b><p>পুরো পথটা হয়ে গেছে।</p>`;
+      if (!s || s.btn) stage.querySelectorAll("button").forEach(b => b.disabled = true);
+      if (s?.btn) { const b = el(`<button type="button" class="btn">${rich(s.btn)}</button>`); b.onclick = next; ask.append(b); }
+      help.hidden = !!s?.btn;
+    };
+    const next = () => {
+      const s = d.steps[i];
+      st = { ...st, ...s.set }; i++; miss = 0; paint(); out.replaceChildren(...(s.say ? [say(s.say)] : []));
+      if (i === d.steps.length) { help.remove(); out.append(say(d.say)); done(); }
+      ask.focus({ preventScroll: true });
+    };
+    stage.onclick = e => {
+      const b = e.target.closest("[data-hit]"), s = d.steps[i]; if (!b || !s || s.btn) return;
+      if (b.dataset.hit === s.hit) return next();
+      out.replaceChildren(say("এটা না। " + (s.hint || "আরেকবার দেখুন।"))); if (++miss > 1) point(); else out.scrollIntoView({ block: "nearest" });
+    };
+    help.onclick = point;
+    paint();
+    return root;
+  },
+
+  // একটা একটা অংশ বেছে নিজের জন্য কাজের একটা লেখা বানানো। opts = [বোতাম, লেখা, আপত্তি থাকলে কেন]
+  build(d, done) {
+    const root = el(`<div class="play build"></div>`), out = el(`<div role="status"></div>`), text = el(`<p class="bubble me prompt" aria-live="polite"></p>`), picks = [];
+    const paint = () => { text.textContent = picks.some(Boolean) ? (d.head || "") + picks.filter(Boolean).join("\n") : "ওপর থেকে বাছুন, লেখাটা এখানে তৈরি হবে।"; };
+    d.slots.forEach(({ name, opts }, n) => {
+      const g = el(`<div class="slot"><p class="lab">${rich(name)}</p><div class="chips"></div></div>`);
+      opts.forEach(([chip, t, no]) => {
+        const b = el(`<button type="button" class="chip" aria-pressed="false">${rich(chip)}</button>`);
+        b.onclick = () => {
+          if (no) { out.replaceChildren(say(no)); return; }
+          out.replaceChildren(); picks[n] = t;
+          g.querySelectorAll(".chip").forEach(x => x.setAttribute("aria-pressed", x === b)); paint();
+          if (picks.filter(Boolean).length === d.slots.length && !root.querySelector(".copy")) {
+            const c = el(`<button type="button" class="btn ghost copy">লেখাটা কপি করি</button>`);
+            c.onclick = () => navigator.clipboard.writeText(text.textContent).then(() => window.UI.toast("কপি হয়েছে। এবার নিজের অ্যাপে বসান।"), () => window.UI.toast("কপি হলো না। দেখে দেখে লিখে নিন।"));
+            root.append(say(d.say), c); done();
+          }
+        };
+        g.lastElementChild.append(b);
+      });
+      root.append(g);
+    });
+    root.append(out, el(`<p class="lab">${rich(d.label)}</p>`), text); paint();
+    return root;
+  },
+
   order(d, done) {
     const root = el(`<div class="play"></div>`), out = el(`<div role="status"></div>`);
     const o = orderer(d.items, { onChange: seq => {
