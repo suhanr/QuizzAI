@@ -100,8 +100,8 @@ function home() {
   stopRow("★", "ফাইনাল টেস্ট", `${bn(L.length * C.questionsPerLesson)}টা প্রশ্ন, তারপর নিজের হাতে একটা প্রম্পট লেখা`, best ? "done" : u && !next ? "now" : "later");
   root.append(map);
   if (u) {
-    const b = el(`<button type="button" class="link">এই ফোনে অন্য কেউ টেস্ট দেবে</button>`);
-    b.onclick = () => { if (confirm(`${u.name}-এর সব পড়া আর নম্বর এই ফোন থেকে মুছে যাবে। মুছব?`)) { S = blank(); save(); go(""); } };
+    const b = el(`<button type="button" class="link">এই ডিভাইসে অন্য কেউ টেস্ট দেবে</button>`);
+    b.onclick = () => { if (confirm(`${u.name}-এর সব পড়া আর নম্বর এই ডিভাইস থেকে মুছে যাবে। মুছব?`)) { S = blank(); save(); go(""); } };
     root.append(b);
   }
   show(root);
